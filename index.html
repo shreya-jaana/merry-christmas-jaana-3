@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas Jaana</title>
+<meta name="claude:search" content="A romantic Christmas game where Santa flies across a snowy night dropping gifts. Tap each gift to catch a love wish, then open a mega gift box with a final message and kisses.">
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#13214a;--deep:#2a1747;--snow:#fff8ef;--berry:#c9184a;--gold:#ffd166;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:linear-gradient(var(--night),var(--deep));color:var(--snow);font-family:Nunito,system-ui,sans-serif;text-align:center;user-select:none}
+h1,h2{font-family:"Berkshire Swash",Georgia,cursive;font-weight:400}
+#game{position:relative;height:100%;overflow:hidden;touch-action:manipulation}
+header{position:relative;z-index:3;padding:14px;pointer-events:none}
+h1{font-size:2rem;color:var(--gold)}
+.abs{position:absolute;left:0;top:0;line-height:1;will-change:transform}
+#santa{font-size:2.6rem;white-space:nowrap;z-index:2}
+.gift{font-size:3.4rem;background:none;border:0;padding:8px;cursor:pointer}
+.flake{color:var(--snow);opacity:.6;pointer-events:none;animation:snow linear infinite;top:-20px}
+@keyframes snow{to{transform:translate(30px,105vh)}}
+.screen{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:rgba(14,18,48,.82)}
+.screen.on{display:flex}
+.card{background:var(--snow);color:#3a1030;border:4px solid var(--gold);border-radius:24px;padding:28px 22px;max-width:340px;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.card p{font-size:1.25rem;font-weight:800;line-height:1.45;margin:10px 0}
+@keyframes pop{from{transform:scale(.2) rotate(-8deg)}}
+button.main{font:800 1.05rem Nunito,sans-serif;background:var(--berry);color:#fff;border:0;border-radius:99px;padding:14px 28px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold)}
+#box{font-size:8rem;background:none;border:0;cursor:pointer;animation:shake 1.2s infinite}
+@keyframes shake{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(-9deg)}80%{transform:rotate(9deg)}}
+h2{font-size:3rem;color:var(--berry)}
+.kiss{position:absolute;bottom:-50px;font-size:2rem;z-index:8;pointer-events:none;animation:up 3.5s ease-in forwards}
+@keyframes up{to{transform:translateY(-115vh) rotate(30deg);opacity:.2}}
+</style>
+</head>
+<body>
+<main id="game">
+<header><h1>Merry Christmas, Jaana</h1><p id="count" aria-live="polite">Gifts pakdo, wishes niklengi</p></header>
+<div id="santa" class="abs" aria-hidden="true">🦌🛷🎅</div>
+
+<section class="screen on" id="start">
+<div class="card"><p>Santa aapke liye wishes lekar aaya hai 🎄</p><p>Girte hue gifts par tap karo aur saari wishes pakdo.</p></div>
+<button class="main" id="play">Wishes pakdo</button>
+</section>
+
+<section class="screen" id="wish">
+<div class="card"><div style="font-size:3rem" id="emo"></div><p id="text"></p></div>
+<button class="main" id="next">Jar mein rakho</button>
+</section>
+
+<section class="screen" id="mega">
+<h1>Saari wishes mil gayi!</h1>
+<p>Ab aapka mega box 👇</p>
+<button id="box" aria-label="Mega box kholo">🎁</button>
+</section>
+
+<section class="screen" id="end">
+<div class="card"><h2>Muaaahhh 😘💋</h2><p>Koi gift de na de, i'll always be ur santa claus jaana ❤️🎅</p></div>
+<button class="main" id="more">Ek aur kissi 💋</button>
+<button class="main" id="again">Phir se khelo</button>
+</section>
+</main>
+<script>
+const W=[
+["🌿","May he always stay healthy and happy"],
+["🚗","He comes to meet me"],
+["🤗","He hugs me the tightest when we meet"],
+["🤝","He holds my hand and never lets go"],
+["😄","His smile never fades"],
+["🌟","All his dreams come true"],
+["☕","We get long dates and longer talks"],
+["🥺","Fights stay small, and we make up fast"],
+["📸","We make a thousand more memories together"],
+["🎄","Every Christmas, it’s him and me"]];
+const $=id=>document.getElementById(id),game=$('game');
+let got=0,gifts=[],playing=false,last=0,spawn=0,sx=-160,dir=1;
+const show=id=>document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+for(let i=0;i<30;i++){const f=document.createElement('span');f.className='abs flake';f.textContent='❄';f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*12}s`;game.appendChild(f)}
+function drop(){
+ const g=document.createElement('button');g.className='abs gift';g.textContent='🎁';g.setAttribute('aria-label','Gift pakdo');
+ const o={el:g,x:Math.max(0,Math.min(game.clientWidth-72,sx+40)),y:130,v:90+Math.random()*60};
+ g.style.transform=`translate(${o.x}px,${o.y}px)`;
+ g.onpointerdown=g.onclick=()=>catchIt(o);
+ game.appendChild(g);gifts.push(o);
+}
+function catchIt(o){
+ if(!playing||!gifts.includes(o))return;
+ playing=false;o.el.remove();gifts=gifts.filter(x=>x!==o);
+ $('emo').textContent=W[got][0];$('text').textContent=W[got][1];got++;
+ $('count').textContent=`Wishes pakdi: ${got} / ${W.length}`;
+ // small delay so the same tap can't close the card
+ setTimeout(()=>show('wish'),120);
+}
+function loop(t){
+ const d=Math.min((t-last)/1000||0,.05);last=t;
+ const w=game.clientWidth;
+ sx+=dir*130*d;if(sx>w+20)dir=-1;if(sx<-170)dir=1;
+ $('santa').style.transform=`translate(${sx}px,${92+Math.sin(t/350)*10}px) scaleX(${dir})`;
+ if(playing){
+  spawn-=d;if(spawn<=0&&sx>0&&sx<w-80){drop();spawn=.8}
+  gifts=gifts.filter(o=>{o.y+=o.v*d;o.el.style.transform=`translate(${o.x}px,${o.y}px)`;if(o.y>game.clientHeight){o.el.remove();return false}return true});
+ }
+ requestAnimationFrame(loop);
+}
+function kisses(){for(let i=0;i<25;i++){const k=document.createElement('span');k.className='kiss';k.textContent=['💋','😘','❤️','💕'][i%4];k.style.left=Math.random()*90+'%';k.style.animationDelay=Math.random()*1.5+'s';game.appendChild(k);setTimeout(()=>k.remove(),5500)}}
+$('play').onclick=()=>{show();playing=true;spawn=0};
+$('next').onclick=()=>{if(got===W.length){gifts.forEach(o=>o.el.remove());gifts=[];show('mega')}else{show();playing=true}};
+$('box').onclick=()=>{show('end');kisses()};
+$('more').onclick=kisses;
+$('again').onclick=()=>{got=0;$('count').textContent=`Wishes pakdi: 0 / ${W.length}`;show();playing=true};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
